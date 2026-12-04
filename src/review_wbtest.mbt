@@ -238,6 +238,59 @@ test "notice uses real adjacent attribution and rejects fragments or extra sourc
 }
 
 ///|
+async test "notice never silently drops file copyright declarations" {
+  let fixture = @test_fs.tmpdir(prefix="moon-license-attribution")
+  defer @test_fs.rmdir(fixture, recursive=true)
+  let scanner = Scanner::new()
+  guard scanner.rules.iter().find_first(rule => rule.source.id == "mit-text")
+    is Some(rule) else {
+    fail("MIT full-text rule is required")
+  }
+  let body = rule.source.pattern.trim_end().to_owned()
+  let holders = StringBuilder()
+  for i in 0..<9 {
+    holders.write_string(
+      "Copyright (c) 2026 Contributor " + i.to_string() + " Example\n",
+    )
+  }
+  let complete = holders.to_string() + "\n" + body
+  @test_fs.write_binary(fixture + "/many.c", @utf8.encode(complete[:]))
+  let adjacent = "Copyright (c) 2026 Example Collective\n\n" + body
+  for
+    (name, text) in [
+      (
+        "separated.c",
+        "Copyright (c) 2024 Earlier Author\n// project header\n" + adjacent,
+      ),
+      ("symbol.c", "// © 2024 Earlier Author\n" + adjacent),
+      ("spdx.c", "// SPDX-FileCopyrightText: 2024 Earlier Author\n" + adjacent),
+      ("trailing.c", adjacent + "\n// Copyright (c) 2024 Later Author"),
+    ] {
+    @test_fs.write_binary(fixture + "/" + name, @utf8.encode(text[:]))
+  }
+  let report = scanner.scan(fixture)
+  let result = scanner.notice(fixture, report)
+  guard result
+    is {
+      "entries": [{ "text": String(text), .. }],
+      "review": Array(review),
+      ..
+    } else {
+    fail(
+      "incomplete attribution must be withheld and flagged: " +
+      result.stringify(),
+    )
+  }
+  assert_eq(text, complete)
+  assert_eq(review.length(), 4)
+  for row in review {
+    guard row is { "reasons": ["unverified_complete_license_text"], .. } else {
+      fail("missing attribution must require manual review")
+    }
+  }
+}
+
+///|
 async test "notice deduplicates text and rejects a changed source" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-review")
   defer @test_fs.rmdir(fixture, recursive=true)

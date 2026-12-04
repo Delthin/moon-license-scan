@@ -9,12 +9,12 @@ Moon License Scan helps release teams review licenses in source trees and bundle
 - **Per-file detection.** The 127 curated text rules cover 81 SPDX license identifiers and two custom references: `LicenseRef-scancode-rsa-md4` and `LicenseRef-scancode-unicode-mappings`. Reports distinguish license text from distinctive fragments and flag shared clauses that need review. Explicit declarations support `AND`, `OR`, `WITH`, and parentheses, and are checked against SPDX License List 3.29.0 (740 license and 86 exception identifiers). Unknown or malformed declarations do not produce valid evidence; deprecated IDs and unresolved custom references are flagged for review.
 - **Verified source previews.** Scan reports store root-relative paths, file SHA-256 digests, line ranges, and evidence metadata without retaining absolute host paths or raw source. `preview` checks the file digest and evidence before returning the relevant lines. Rescan when a source file changes.
 - **Coverage-aware comparison.** `compare` lists added, removed, and changed evidence. Relevant paths without confirmed coverage appear under `not_comparable`, so exclusions, limits, and unreadable files are not mistaken for removed licenses. Scan both trees with the same tool version and settings.
-- **Attribution candidates.** `notice` pairs verified license text with copyright lines, merges identical texts, and retains their source paths and line ranges. Files with incomplete text, missing attribution, or conflicting indications go to `review` for a release reviewer.
+- **Attribution candidates.** `notice` pairs verified license text with copyright lines, merges identical texts, and retains their source paths and line ranges. Contiguous copyright lines are retained in full. Files with copyright declarations elsewhere, attribution that cannot be fully verified, incomplete text, or conflicting indications go to `review` for a release reviewer.
 - **Read-only local scope.** The scanner reads regular files within the selected root without following symlinks or Windows junctions. It handles UTF-8 and BOM-marked UTF-16 LE/BE, skips binary files, and reports unreadable, undecodable, or incompletely scanned files.
 
 ## Installation and build
 
-Download the macOS ARM64, Linux x64, or Windows x64 `.tar.gz` from [GitHub Releases](https://github.com/Delthin/moon-license-scan/releases/tag/v1.0.1). Verify it against `SHA256SUMS` on the same page, extract it, then add `bin/` to `PATH` or invoke the executable directly.
+Download the macOS ARM64, Linux x64, or Windows x64 `.tar.gz` from [GitHub Releases](https://github.com/Delthin/moon-license-scan/releases/tag/v1.0.2). Verify it against `SHA256SUMS` on the same page, extract it, then add `bin/` to `PATH` or invoke the executable directly.
 
 ```sh
 # macOS / Linux
@@ -69,11 +69,11 @@ moon-license-scan preview examples/release-after after.json EVIDENCE_ID
 
 ## MoonBit SDK
 
-Add the [Mooncakes SDK 0.1.1](https://mooncakes.io/docs/Delthin/moon_license_scan@0.1.1) dependency to `moon.mod`, import the scanner in your package’s `moon.pkg`, then run `moon update` from the project root. Replace `path/to/release` with the directory you want to scan. If the entry package is at the root, use `moon run --target native .`; replace `.` with `src` if the entry package is there. The CLI release (`v1.0.1`) and the Mooncakes SDK (`0.1.1`) have separate release versions.
+Add the [Mooncakes SDK 0.1.2](https://mooncakes.io/docs/Delthin/moon_license_scan@0.1.2) dependency to `moon.mod`, import the scanner in your package’s `moon.pkg`, then run `moon update` from the project root. Replace `path/to/release` with the directory you want to scan. If the entry package is at the root, use `moon run --target native .`; replace `.` with `src` if the entry package is there. The CLI release (`v1.0.2`) and the Mooncakes SDK (`0.1.2`) have separate release versions.
 
 ```moonbit
 // moon.mod
-import { "Delthin/moon_license_scan@0.1.1" }
+import { "Delthin/moon_license_scan@0.1.2" }
 ```
 
 ```moonbit
@@ -95,7 +95,7 @@ fn main {
 }
 ```
 
-Reuse a `Scanner` across scans, or use `Session::open` to hold the authorized directory and current report for previews, comparisons, and notice exports. Call `close` when done. See the [public API](src/pkg.generated.mbti). To use the local source archive, extract `Delthin-moon_license_scan-1.0.1.zip` from the GitHub Release and declare dependency version `1.0.1`. From the common parent, run `moon work init my-app moon-license-sdk`, substituting the consumer and extracted directory names.
+Reuse a `Scanner` across scans, or use `Session::open` to hold the authorized directory and current report for previews, comparisons, and notice exports. Call `close` when done. See the [public API](src/pkg.generated.mbti). To use the local source archive, extract `Delthin-moon_license_scan-1.0.2.zip` from the GitHub Release and declare dependency version `1.0.2`. From the common parent, run `moon work init my-app moon-license-sdk`, substituting the consumer and extracted directory names.
 
 ## MCP server
 

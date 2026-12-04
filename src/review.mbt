@@ -473,16 +473,13 @@ fn notice_source(
   if words(body).map(word => word.value) != rule.words {
     return None
   }
-  let first = (hit.start_line - 6).max(1)
-  guard excerpt(text, first, hit.start_line - 1) is Some(prefix) else {
-    return None
-  }
-  let lines = prefix.split("\n").collect()
+  let lines : Array[StringView] = []
+  each_line(text, (_, line) => lines.push(line))
   let mut start = hit.start_line
-  for i in 0..<lines.length() {
-    let line = lines.length() - i - 1
+  for i in 0..<(hit.start_line - 1) {
+    let line = hit.start_line - i - 2
     if copyright_holder_line(lines[line]) {
-      start = first + line
+      start = line + 1
     } else {
       let terms = words(lines[line].to_owned()).map(word => word.value)
       // Do not export a subset when another adjacent attribution is unresolved.
@@ -496,6 +493,18 @@ fn notice_source(
   }
   if start == hit.start_line {
     return None
+  }
+  // A verified grant is insufficient when another file attribution is omitted.
+  for index, line in lines {
+    if index + 1 < start || index + 1 > hit.end_line {
+      let terms = words(line.to_owned()).map(word => word.value)
+      if terms.contains("copyright") ||
+        terms.contains("filecopyrighttext") ||
+        line.contains("©") ||
+        line.to_lower().contains("(c)") {
+        return None
+      }
+    }
   }
   excerpt(text, start, hit.end_line).map(content => (content, start))
 }

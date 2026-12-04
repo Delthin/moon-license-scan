@@ -9,12 +9,12 @@ Moon License Scan 用于在发布前复查源码和随包分发的第三方文�
 - **逐文件识别。** 内置 127 条文本检测规则，覆盖 81 个 SPDX 许可证标识和两个自定义引用：`LicenseRef-scancode-rsa-md4` 与 `LicenseRef-scancode-unicode-mappings`。报告区分正文和片段；无法区分许可证的共有条款会进入待复核项。显式 SPDX 声明按 SPDX License List 3.29.0 的 740 个许可证标识和 86 个例外标识校验，支持 `AND`、`OR`、`WITH` 和括号。未知或无效声明不产生有效证据；弃用标识与未解析的自定义引用会标记复核。
 - **原文回查。** 扫描报告记录根目录相对路径、文件 SHA-256、行号和证据元数据，不保存绝对路径或原文。执行 `preview` 时，工具重新核验文件摘要和证据，再返回相应行；源文件改变后须重新扫描。
 - **版本比较。** `compare` 比对两份 JSON 快照，列出新增、移除和变化的证据。无法确认扫描覆盖的相关路径单列到 `not_comparable`，避免把因排除、限额或不可读而缺失的证据当成许可证消失。请用同一版本和相同设置扫描两个目录。
-- **发布声明候选。** `notice` 提取经核验的许可证正文和版权署名，对相同文本去重，并保留各自的文件和行号。只有片段、找不到完整署名或存在冲突的文件进入 `review`，由发布人员核对。
+- **发布声明候选。** `notice` 提取经核验的许可证正文和版权署名，对相同文本去重，并保留各自的文件和行号。连续署名会完整保留；文件其他位置仍有版权声明、署名格式无法完整核验、只有片段或存在冲突时，文件进入 `review`，由发布人员核对。
 - **本地扫描边界。** 工具以只读方式在指定目录中扫描普通文件，不跟随符号链接或 Windows 目录联接点。支持 UTF-8 和带 BOM 的 UTF-16 LE/BE，跳过二进制文件，记录无法读取、解码或完整扫描的文件。
 
 ## 安装与构建
 
-从 [GitHub Releases](https://github.com/Delthin/moon-license-scan/releases/tag/v1.0.1) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
+从 [GitHub Releases](https://github.com/Delthin/moon-license-scan/releases/tag/v1.0.2) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
 
 ```sh
 # macOS / Linux
@@ -69,11 +69,11 @@ moon-license-scan preview examples/release-after after.json EVIDENCE_ID
 
 ## MoonBit SDK
 
-在项目的 `moon.mod` 中添加 [Mooncakes SDK 0.1.1](https://mooncakes.io/docs/Delthin/moon_license_scan@0.1.1) 依赖，在调用包的 `moon.pkg` 中导入扫描器，再在项目根目录运行 `moon update`。将 `path/to/release` 换成要扫描的目录。示例入口位于项目根目录时，用 `moon run --target native .` 运行；若入口位于 `src/`，把 `.` 换成 `src`。CLI 发行版 `v1.0.1` 和 Mooncakes SDK `0.1.1` 是各自发布渠道的版本。
+在项目的 `moon.mod` 中添加 [Mooncakes SDK 0.1.2](https://mooncakes.io/docs/Delthin/moon_license_scan@0.1.2) 依赖，在调用包的 `moon.pkg` 中导入扫描器，再在项目根目录运行 `moon update`。将 `path/to/release` 换成要扫描的目录。示例入口位于项目根目录时，用 `moon run --target native .` 运行；若入口位于 `src/`，把 `.` 换成 `src`。CLI 发行版 `v1.0.2` 和 Mooncakes SDK `0.1.2` 是各自发布渠道的版本。
 
 ```moonbit
 // moon.mod
-import { "Delthin/moon_license_scan@0.1.1" }
+import { "Delthin/moon_license_scan@0.1.2" }
 ```
 
 ```moonbit
@@ -95,7 +95,7 @@ fn main {
 }
 ```
 
-可以复用 `Scanner`，或用 `Session::open` 固定扫描目录、保留当前报告，完成预览、比较和声明导出后调用 `close`。完整接口见[公开 API](src/pkg.generated.mbti)。如需从本地源码包导入，请下载 GitHub Release 中的 `Delthin-moon_license_scan-1.0.1.zip`，依赖版本改用 `1.0.1`，在调用项目和解压目录的共同父目录运行 `moon work init my-app moon-license-sdk`，将两个参数替换为实际目录名。
+可以复用 `Scanner`，或用 `Session::open` 固定扫描目录、保留当前报告，完成预览、比较和声明导出后调用 `close`。完整接口见[公开 API](src/pkg.generated.mbti)。如需从本地源码包导入，请下载 GitHub Release 中的 `Delthin-moon_license_scan-1.0.2.zip`，依赖版本改用 `1.0.2`，在调用项目和解压目录的共同父目录运行 `moon work init my-app moon-license-sdk`，将两个参数替换为实际目录名。
 
 ## MCP 服务端
 
