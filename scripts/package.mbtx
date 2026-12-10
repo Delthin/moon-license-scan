@@ -191,7 +191,10 @@ async fn main {
   if !windows {
     @fs.chmod(binary, 0o755)
   }
-  for path in ["LICENSE", "NOTICE", "README.md"] {
+  for
+    path in [
+      "LICENSE", "NOTICE", "MOONBIT-CORE-NOTICE", "SIMDUTF-LICENSE", "README.md",
+    ] {
     copy(path, stage + "/" + path)
   }
   for
@@ -219,6 +222,12 @@ async fn main {
   }
   let extracted = sample + "/" + name
   let extracted_binary = extracted + "/bin/" + command
+  for path in ["LICENSE", "NOTICE", "MOONBIT-CORE-NOTICE", "SIMDUTF-LICENSE"] {
+    guard @fs.read_file(extracted + "/" + path).binary() ==
+      @fs.read_file(path).binary() else {
+      fail("Extracted distribution license missing or changed: " + path)
+    }
+  }
   let (version_code, version_out, _) = @process.collect_output(
     extracted_binary,
     ["--version"],

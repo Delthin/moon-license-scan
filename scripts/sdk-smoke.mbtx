@@ -31,6 +31,12 @@ async fn main {
     _ => @process.run("unzip", ["-q", archive, "-d", source])
   }
   guard status == 0 else { fail("SDK extraction failed") }
+  for path in ["LICENSE", "NOTICE", "MOONBIT-CORE-NOTICE", "SIMDUTF-LICENSE"] {
+    guard @fs.read_file(source + "/" + path).binary() ==
+      @fs.read_file(path).binary() else {
+      fail("SDK license missing or changed: " + path)
+    }
+  }
   @fs.mkdir(temp + "/consumer/src", recursive=true)
   let consumer = temp + "/consumer"
   @fs.write_file(

@@ -14,7 +14,7 @@ Moon License Scan helps release teams review licenses in source trees and bundle
 
 ## Installation and build
 
-Download the macOS ARM64, Linux x64, or Windows x64 `.tar.gz` from [GitHub Releases](https://github.com/Delthin/moon-license-scan/releases/tag/v1.0.2). Verify it against `SHA256SUMS` on the same page, extract it, then add `bin/` to `PATH` or invoke the executable directly.
+Download the macOS ARM64, Linux x64, or Windows x64 `.tar.gz` from [GitHub Releases](https://github.com/Delthin/moon-license-scan/releases/tag/v1.0.3). Verify it against `SHA256SUMS` on the same page, extract it, then add `bin/` to `PATH` or invoke the executable directly.
 
 ```sh
 # macOS / Linux
@@ -69,11 +69,11 @@ moon-license-scan preview examples/release-after after.json EVIDENCE_ID
 
 ## MoonBit SDK
 
-Add the [Mooncakes SDK 0.1.2](https://mooncakes.io/docs/Delthin/moon_license_scan@0.1.2) dependency to `moon.mod`, import the scanner in your package’s `moon.pkg`, then run `moon update` from the project root. Replace `path/to/release` with the directory you want to scan. If the entry package is at the root, use `moon run --target native .`; replace `.` with `src` if the entry package is there. The CLI release (`v1.0.2`) and the Mooncakes SDK (`0.1.2`) have separate release versions.
+Add the [Mooncakes SDK 0.1.3](https://mooncakes.io/docs/Delthin/moon_license_scan@0.1.3) dependency to `moon.mod`, import the scanner in your package’s `moon.pkg`, then run `moon update` from the project root. Replace `path/to/release` with the directory you want to scan. If the entry package is at the root, use `moon run --target native .`; replace `.` with `src` if the entry package is there. The CLI release (`v1.0.3`) and the Mooncakes SDK (`0.1.3`) have separate release versions.
 
 ```moonbit
 // moon.mod
-import { "Delthin/moon_license_scan@0.1.2" }
+import { "Delthin/moon_license_scan@0.1.3" }
 ```
 
 ```moonbit
@@ -95,7 +95,7 @@ fn main {
 }
 ```
 
-Reuse a `Scanner` across scans, or use `Session::open` to hold the authorized directory and current report for previews, comparisons, and notice exports. Call `close` when done. See the [public API](src/pkg.generated.mbti). To use the local source archive, extract `Delthin-moon_license_scan-1.0.2.zip` from the GitHub Release and declare dependency version `1.0.2`. From the common parent, run `moon work init my-app moon-license-sdk`, substituting the consumer and extracted directory names.
+Reuse a `Scanner` across scans, or use `Session::open` to hold the authorized directory and current report for previews, comparisons, and notice exports. Call `close` when done. See the [public API](src/pkg.generated.mbti). To use the local source archive, extract `Delthin-moon_license_scan-1.0.3.zip` from the GitHub Release and declare dependency version `1.0.3`. From the common parent, run `moon work init my-app moon-license-sdk`, substituting the consumer and extracted directory names.
 
 ## MCP server
 

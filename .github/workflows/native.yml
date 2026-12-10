@@ -74,6 +74,12 @@ jobs:
           $bin >> $env:GITHUB_PATH
       - run: moon version --all
       - run: moon update
+      - name: Check bundled MoonBit core notice
+        shell: pwsh
+        run: |
+          $bundled = [IO.File]::ReadAllText("MOONBIT-CORE-NOTICE").Replace("`r`n", "`n")
+          $upstream = [IO.File]::ReadAllText((Join-Path $env:MOON_HOME "lib/core/NOTICE")).Replace("`r`n", "`n")
+          if ($bundled -cne $upstream) { throw "MoonBit core NOTICE changed; review and update the bundled notice" }
       - run: moon check --target native
       - name: Check generated MoonBit interfaces
         if: runner.os == 'Linux'

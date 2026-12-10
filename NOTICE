@@ -41,3 +41,12 @@ include license texts from the upstream source.
 
 Apache-2.0 license for EmbarkStudios/spdx:
 https://github.com/EmbarkStudios/spdx/blob/0ca398c29698ee46c9d2497569817aebde53feaf/LICENSE-APACHE
+
+MoonBit runtime attribution
+===========================
+
+Native distributions include the Apache-2.0 MoonBit core library. Its
+upstream attribution notices, including the Go-derived Eisel–Lemire code
+and its BSD license, are reproduced in MOONBIT-CORE-NOTICE.
+The native runtime also includes simdutf under the MIT license; see
+SIMDUTF-LICENSE.
