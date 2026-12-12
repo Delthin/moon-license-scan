@@ -138,7 +138,7 @@ async fn verify_mcp(
     } &&
     compare
     is { "added": [{ "path": "vendor/example.c", .. }], "removed": [], .. } &&
-    notice is { "entries": [_, _], "review": [], .. } &&
+    notice is { "status": "complete", "entries": [_, _], "review": [], .. } &&
     rows[6] is { "error": { "code": Number(-32602.0, ..), .. }, .. } else {
     fail("MCP evidence, comparison, notice, or fixed-root checks did not match")
   }
@@ -228,7 +228,8 @@ async fn verify_web(
         fail("Web comparison did not report the added vendor license")
       }
       let notice = post("/api/notice", {})
-      guard notice is { "entries": Array(entries), "review": [], .. } &&
+      guard notice
+        is { "status": "complete", "entries": Array(entries), "review": [], .. } &&
         entries.length() == 2 &&
         entries.any(entry => {
           entry

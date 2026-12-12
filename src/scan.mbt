@@ -16,7 +16,7 @@ fn validate_options(options : ScanOptions) -> Unit raise ScanError {
     if !relative_path(prefix) || prefix.length() > 1024 || seen.contains(prefix) {
       raise InvalidInput("invalid or duplicate exclusion prefix")
     }
-    seen.add(prefix)
+    seen.insert(prefix)
   }
 }
 
@@ -57,14 +57,17 @@ fn source_text(data : Bytes) -> Result[String, String] {
     [0xFF, 0xFE, 0, 0, ..] | [0, 0, 0xFE, 0xFF, ..] =>
       Err("unsupported_encoding")
     [0xFF, 0xFE, ..] | [0xFE, 0xFF, ..] => {
-      let text = @utf16.decode(data[:], endianness=if data[0] == 0xFF {
-        Little
-      } else {
-        Big
-      }) catch {
+      let text = @utf16.decode(
+        data[:],
+        endianness=if data[0] == 0xFF { Little } else { Big },
+      ) catch {
         _ => return Err("invalid_utf16")
       }
-      if text.contains("\u{0000}") { Err("binary") } else { Ok(text) }
+      if text.contains("\u{0000}") {
+        Err("binary")
+      } else {
+        Ok(text)
+      }
     }
     _ => {
       for byte in data {
@@ -109,6 +112,7 @@ fn Scanner::scan_at(
   self : Scanner,
   boundary : @local.Root,
   options : ScanOptions,
+  on_file? : (FileResult, String?) -> Unit raise ScanError,
 ) -> Report raise {
   validate_options(options)
   let directory = boundary.is_directory()
@@ -144,6 +148,7 @@ fn Scanner::scan_at(
         continue
       }
     }
+    let mut source = None
     let result = if options.excludes(path) {
       skipped(path, "excluded")
     } else if entry.kind == "directory" {
@@ -216,6 +221,7 @@ fn Scanner::scan_at(
             match source_text(raw) {
               Err(reason) => skipped(path, reason, bytes~)
               Ok(text) => {
+                source = Some(text)
                 let (evidence, review, complete) = self.find(
                   path,
                   text,
@@ -255,6 +261,9 @@ fn Scanner::scan_at(
       enumeration_complete = false
       diagnostics.push("output_limit")
       break
+    }
+    if on_file is Some(visit) {
+      visit(result, source)
     }
     files.push(result)
   }

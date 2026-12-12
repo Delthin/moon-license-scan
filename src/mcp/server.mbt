@@ -145,7 +145,7 @@ fn catalog() -> Json {
       ),
       tool(
         "license_notice",
-        "Export deduplicated declaration candidates and review items.",
+        "Recheck the current snapshot and export notice candidates. A needs_review status requires checking review and diagnostics before publishing.",
         {},
         [],
       ),
@@ -182,7 +182,7 @@ fn bounded(
     x <= high.to_double() &&
     x == x.to_int().to_double() &&
     !(repr is Some(token) &&
-      (token.contains(".") || token.contains("e") || token.contains("E"))) else {
+    (token.contains(".") || token.contains("e") || token.contains("E"))) else {
     raise InvalidArguments
   }
   x.to_int()
@@ -249,6 +249,8 @@ fn tool_result(value : Json) -> Json {
   let text = value.stringify()
   let message = if text.length() <= 65536 {
     text
+  } else if value is { "status": "needs_review", .. } {
+    "Review required before publishing. Check structuredContent.review and structuredContent.diagnostics."
   } else {
     "Read the structuredContent field for the complete result."
   }
@@ -325,7 +327,10 @@ fn Server::dispatch(self : Server, request : Json) -> Json? {
     return Some(
       success(id, {
         "protocolVersion": Json(version),
-        "serverInfo": { "name": "moon-license-scan", "version": Json(@scan.VERSION) },
+        "serverInfo": {
+          "name": "moon-license-scan",
+          "version": Json(@scan.VERSION),
+        },
         "capabilities": { "tools": {} },
       }),
     )
@@ -376,9 +381,13 @@ fn encode_reply(value : Json, limit~ : Int32 = 16 * 1024 * 1024) -> Bytes {
     { "id": id, .. } => id
     _ => Json::null()
   }
-  let error = success(id, tool_error(
-    "Result exceeds the transport limit; narrow the scan or page size.",
-  )).stringify() + "\n"
+  let error = success(
+      id,
+      tool_error(
+        "Result exceeds the transport limit; narrow the scan or page size.",
+      ),
+    ).stringify() +
+    "\n"
   @utf8.encode(error[:])
 }
 

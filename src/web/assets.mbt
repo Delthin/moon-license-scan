@@ -68,7 +68,8 @@ let page : String =
   #|    <p>Use these candidates as a starting point for release review. Check each source and resolve the files flagged for review before publishing.</p>
   #|    <div class="actions">
   #|      <button id="notice" type="button">Generate candidates</button>
-  #|      <button id="download-notice" type="button" disabled>Download candidates</button>
+  #|      <button id="download-notice" type="button" disabled>Download review JSON</button>
+  #|      <button id="download-text" type="button" disabled>Download NOTICE.txt</button>
   #|    </div>
   #|    <div id="notice-results"></div>
   #|  </section>

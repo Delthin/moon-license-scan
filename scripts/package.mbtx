@@ -120,7 +120,7 @@ async fn verify_examples(
     fail("Comparison did not report the vendor BSD-3-Clause evidence as added")
   }
   guard @json.parse(run(["notice", after, current]))
-    is { "entries": Array(entries), .. } &&
+    is { "status": "complete", "entries": Array(entries), "review": [], .. } &&
     entries
     .iter()
     .any(entry => {
@@ -145,6 +145,35 @@ async fn verify_examples(
     fail(
       "Notice did not retain the vendor copyright and its source location at lines 2-28",
     )
+  }
+  let path = "extra-attribution.txt"
+  @fs.write_file(
+    sample + "/" + path,
+    @fs.read_file(sample + "/" + before + "/LICENSE").text() +
+    "\nSPDX-SnippetCopyrightText: 2024 Other authors\n",
+    create_mode=CreateNew,
+  )
+  ignore(run(["scan", path, "--json", "--output", "review.json"]))
+  let (review_code, result, _) = @process.collect_output(
+    binary,
+    ["notice", path, "review.json"],
+    cwd=sample,
+  )
+  guard review_code == 3 &&
+    @json.parse(result.text())
+    is {
+      "status": "needs_review",
+      "entries": [],
+      "review": [
+        {
+          "path": "extra-attribution.txt",
+          "reasons": ["unverified_complete_license_text"],
+          ..
+        },
+      ],
+      ..
+    } else {
+    fail("Unverified attribution must return a review report and exit 3")
   }
   let (code, _, _) = @process.collect_output(
     binary,

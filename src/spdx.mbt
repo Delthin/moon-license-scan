@@ -25,7 +25,8 @@ fn valid_spdx_id(value : StringView, exception : Bool) -> Bool {
   if !exception && value.has_prefix("DocumentRef-") {
     return match value.split_once(":") {
       Some((doc, license)) =>
-        reference_part(doc[12:]) && license.has_prefix("LicenseRef-") &&
+        reference_part(doc[12:]) &&
+        license.has_prefix("LicenseRef-") &&
         reference_part(license[11:])
       None => false
     }
@@ -107,12 +108,17 @@ fn spdx_parse(text : StringView, checked : Bool) -> (String?, Array[String]) {
   let flags : Array[String] = []
   let canonical : Map[Int32, String] = Map([])
   fn flag(reason : String) -> Unit {
-    if !flags.contains(reason) { flags.push(reason) }
+    if !flags.contains(reason) {
+      flags.push(reason)
+    }
   }
   fn check(i : Int32, exception : Bool) -> Unit {
-    if !checked { return }
+    if !checked {
+      return
+    }
     let token = tokens[i]
-    if !exception && (token.has_prefix("LicenseRef-") || token.has_prefix("DocumentRef-")) {
+    if !exception &&
+      (token.has_prefix("LicenseRef-") || token.has_prefix("DocumentRef-")) {
       flag("unresolved_license_ref")
       return
     }
@@ -120,7 +126,9 @@ fn spdx_parse(text : StringView, checked : Bool) -> (String?, Array[String]) {
     let name = if plus { token[:token.length() - 1] } else { token }
     match @spdx_catalog.lookup(name, exception) {
       Some((name, deprecated)) => {
-        if deprecated { flag("deprecated_spdx_id") }
+        if deprecated {
+          flag("deprecated_spdx_id")
+        }
         canonical[i] = if plus { name + "+" } else { name }
       }
       None => flag("unknown_spdx_id")
@@ -157,34 +165,41 @@ fn spdx_expression(text : StringView) -> String? {
 }
 
 ///|
+fn comment_content(line : Int32, raw : StringView) -> StringView {
+  let mut value = if line == 1 && raw.has_prefix("\u{FEFF}") {
+    raw[1:].trim()
+  } else {
+    raw.trim()
+  }
+  for prefix in ["//", "/*", "<!--", "(*", "--", "#", "*", ";", "%", "!"] {
+    if value.has_prefix(prefix) {
+      value = value[prefix.length():].trim()
+      break
+    }
+  }
+  for suffix in ["*/", "-->", "*)"] {
+    if value.has_suffix(suffix) {
+      return value[:value.length() - suffix.length()].trim()
+    }
+  }
+  value
+}
+
+///|
 fn spdx_labels(text : String) -> (Array[Match], Array[String], Bool) {
   let labels : Array[Match] = []
   let flags : Array[String] = []
   let mut complete = true
   let marker = "SPDX-License-Identifier:"
   each_line(text, (line, raw) => {
-    let mut value = if line == 1 && raw.has_prefix("\u{FEFF}") {
-      raw[1:].trim()
-    } else {
-      raw.trim()
-    }
-    for prefix in ["//", "/*", "<!--", "(*", "--", "#", "*", ";", "%", "!"] {
-      if value.has_prefix(prefix) {
-        value = value[prefix.length():].trim()
-        break
-      }
-    }
+    let value = comment_content(line, raw)
     if value.has_prefix(marker) {
-      value = value[marker.length():].trim()
-      for suffix in ["*/", "-->", "*)"] {
-        if value.has_suffix(suffix) {
-          value = value[:value.length() - suffix.length()].trim()
-          break
-        }
-      }
+      let value = value[marker.length():].trim()
       let (expression, warnings) = spdx_parse(value, true)
       for warning in warnings {
-        if !flags.contains(warning) { flags.push(warning) }
+        if !flags.contains(warning) {
+          flags.push(warning)
+        }
       }
       if expression is Some(expression) {
         if labels.length() < 256 {

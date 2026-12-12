@@ -179,7 +179,7 @@ test "only paths covered on both sides can have added or removed evidence" {
 ///|
 async test "comparison reports budget gaps without findings" {
   let root = @test_fs.tmpdir(prefix="moon-license-compare")
-  defer @test_fs.rmdir(root, recursive=true)
+  defer @test_fs.remove(root, recursive=true)
   @test_fs.write_binary(root + "/unit.c", b"// SPDX-License-Identifier: MIT\n")
   let scanner = Scanner::new()
   let limited = scanner.scan(root, options={
@@ -216,31 +216,31 @@ test "notice uses real adjacent attribution and rejects fragments or extra sourc
   let text = "Copyright (c) 2026 Example Collective\n\n" + rule.source.pattern
   let (hits, _, _) = scanner.find("unit.c", text, 256)
   guard hits is [hit] else { fail("MIT body is required") }
-  assert_eq(notice_source(text, hit, rule), Some((text, 1)))
+  assert_eq(notice_source(text, hit, rule), Ok((text, 1)))
   let first = "Copyright (c) 2024 Alice Example <alice@example.org>\n"
   let both = first + text
   let (hits, _, _) = scanner.find("unit.c", both, 256)
   guard hits is [both_hit] else { fail("MIT body is required") }
-  assert_eq(notice_source(both, both_hit, rule), Some((both, 1)))
+  assert_eq(notice_source(both, both_hit, rule), Ok((both, 1)))
   let unresolved = "Copyright (c) 2024 [Your Name]\n" + text
-  assert_eq(notice_source(unresolved, both_hit, rule), None)
+  assert_eq(notice_source(unresolved, both_hit, rule), Err(1))
   let placeholder = "Copyright (c) 2026 [Your Name]\n\n" + rule.source.pattern
-  assert_eq(notice_source(placeholder, hit, rule), None)
+  assert_eq(notice_source(placeholder, hit, rule), Err(1))
   let mixed = text + " unrelated code"
-  assert_eq(notice_source(mixed, hit, rule), None)
+  assert_eq(notice_source(mixed, hit, rule), Err(hit.start_line))
   assert_eq(
     notice_source(text, hit, {
       ..rule,
       source: { ..rule.source, kind: "fragment", },
     }),
-    None,
+    Err(hit.start_line),
   )
 }
 
 ///|
 async test "notice never silently drops file copyright declarations" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-attribution")
-  defer @test_fs.rmdir(fixture, recursive=true)
+  defer @test_fs.remove(fixture, recursive=true)
   let scanner = Scanner::new()
   guard scanner.rules.iter().find_first(rule => rule.source.id == "mit-text")
     is Some(rule) else {
@@ -293,7 +293,7 @@ async test "notice never silently drops file copyright declarations" {
 ///|
 async test "notice deduplicates text and rejects a changed source" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-review")
-  defer @test_fs.rmdir(fixture, recursive=true)
+  defer @test_fs.remove(fixture, recursive=true)
   let scanner = Scanner::new()
   guard scanner.rules.iter().find_first(rule => rule.source.id == "mit-text")
     is Some(rule) else {
@@ -330,5 +330,127 @@ async test "notice deduplicates text and rejects a changed source" {
       ..
     } else {
     fail("changed source file should be flagged but not exported")
+  }
+}
+
+///|
+async test "notice audits the entire current scope and preserves each source" {
+  let root = @test_fs.tmpdir(prefix="moon-notice-scope")
+  defer @test_fs.remove(root, recursive=true)
+  let scanner = Scanner::new()
+  guard scanner.rules.iter().find_first(rule => rule.source.id == "mit-text")
+    is Some(rule) else {
+    fail("MIT grant missing")
+  }
+  let grant = rule.source.pattern.trim_end().to_owned()
+  let original = "Copyright (c) 2026 Delta Team\n\n" + grant
+  let path = root + "/LICENSE"
+  @test_fs.write_binary(path, @utf8.encode(original[:]))
+  let before = scanner.scan(root)
+  let added = root + "/vendor.c"
+  @test_fs.write_binary(added, @utf8.encode(original[:]))
+  guard scanner.notice(root, before)
+    is {
+      "status": "needs_review",
+      "entries": [{ "sources": [{ "path": "LICENSE", .. }], .. }],
+      "review": [{ "path": "vendor.c", "reasons": ["not_in_snapshot"], .. }],
+      ..
+    } else {
+    fail("a newly bundled file disappeared from the release review")
+  }
+  let current = scanner.scan(root)
+  let changed = "Copyright (c) 2026 Other Team\n\n" + grant
+  @test_fs.write_binary(added, @utf8.encode(changed[:]))
+  let after = scanner.scan(root)
+  guard compare(current, after)
+    is { "source_changes": ["vendor.c"], "unchanged": [_, _], .. } else {
+    fail(
+      "a changed holder must remain visible even when the license evidence is identical",
+    )
+  }
+  guard scanner.notice(root, after)
+    is { "status": "complete", "entries": [_, _], "review": [], .. } else {
+    fail("distinct holders must not be deduplicated by grant")
+  }
+  let forged = {
+    ..after,
+    files: [after.files[0]],
+    bytes_read: after.files[0].bytes,
+  }
+  guard scanner.notice(root, forged)
+    is { "status": "needs_review", "review": [{ "path": "vendor.c", .. }], .. } else {
+    fail("an omitted file was trusted")
+  }
+  let limited = scanner.scan(root, options={
+    ..ScanOptions::default(),
+    max_entries: 1,
+  })
+  guard scanner.notice(root, limited)
+    is { "status": "needs_review", "enumeration_complete": false, .. } else {
+    fail("truncated enumeration cannot yield a complete notice")
+  }
+}
+
+///|
+async test "notice withholds uncertain attributions and preserves verified comment headers" {
+  let root = @test_fs.tmpdir(prefix="moon-notice-labels")
+  defer @test_fs.remove(root, recursive=true)
+  let scanner = Scanner::new()
+  guard scanner.rules.iter().find_first(rule => rule.source.id == "mit-text")
+    is Some(rule) else {
+    fail("MIT grant missing")
+  }
+  let grant = rule.source.pattern.trim_end().to_owned()
+  let path = root + "/license.c"
+  let original = "Copyright (c) 2026 Delta Team\n\n" + grant
+  for
+    extra in [
+      "Copyright2023 Alice", "SPDX-SnippetCopyrightText: 2024 Bob", "版权所有 2020 丁",
+      "&copy; 2022 Delta", "( C ) 2026 Other",
+    ] {
+    let text = original + "\n// " + extra
+    @test_fs.write_binary(path, @utf8.encode(text[:]))
+    guard scanner.notice(path, scanner.scan(path))
+      is {
+        "entries": [],
+        "review": [
+          {
+            "reasons": ["unverified_complete_license_text"],
+            "check_line": line,
+            ..
+          },
+        ],
+        ..
+      } else {
+      fail("silent omission: " + extra)
+    }
+    assert_eq(line, Json(text.split("\n").count()))
+  }
+  for prefix in ["// SPDX-FileCopyrightText: ", "// © ", "// Copyright (c) "] {
+    let text = prefix +
+      "2018-2024 Alice\n" +
+      prefix +
+      "2026 Bob\n// SPDX-License-Identifier: MIT\n\n" +
+      grant
+    @test_fs.write_binary(
+      path,
+      @utf16.encode(text[:], bom=true, endianness=Little),
+    )
+    guard scanner.notice(path, scanner.scan(path))
+      is {
+        "status": "complete",
+        "entries": [
+          {
+            "text": String(candidate),
+            "sources": [{ "start_line": 1, .. }],
+            ..
+          },
+        ],
+        "review": [],
+        ..
+      } else {
+      fail("valid attribution was lost: " + prefix)
+    }
+    assert_eq(candidate, text)
   }
 }

@@ -45,16 +45,18 @@ let script : String =
   #|function download(id, filename, raw) {
   #|  const button = $(id);
   #|  button.disabled = raw === undefined;
-  #|  button.onclick = raw === undefined ? null : () => {
-  #|    const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
-  #|    const link = node("a");
-  #|    link.href = url;
-  #|    link.download = filename;
-  #|    document.body.append(link);
-  #|    link.click();
-  #|    link.remove();
-  #|    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  #|  };
+  #|  button.onclick = raw === undefined ? null : () => save(filename, raw, "application/json");
+  #|}
+  #|
+  #|function save(filename, raw, type) {
+  #|  const url = URL.createObjectURL(new Blob([raw], { type }));
+  #|  const link = node("a");
+  #|  link.href = url;
+  #|  link.download = filename;
+  #|  document.body.append(link);
+  #|  link.click();
+  #|  link.remove();
+  #|  setTimeout(() => URL.revokeObjectURL(url), 1000);
   #|}
   #|
   #|function syncActions() {
@@ -128,7 +130,7 @@ let script : String =
   #|    const item = node("li");
   #|    item.append(header);
   #|    if (file.findings.length) {
-  #|      const findings = disclosure(file.findings.length + " findings");
+  #|      const findings = disclosure(file.findings.length + (file.findings.length === 1 ? " finding" : " findings"));
   #|      const revision = scanRevision;
   #|      findings.addEventListener("toggle", () => {
   #|        if (findings.open && findings.childElementCount === 1) findings.append(...file.findings.map((finding) => evidence(finding, revision)));
@@ -152,6 +154,7 @@ let script : String =
   #|function resetNotice() {
   #|  $("notice-results").replaceChildren();
   #|  download("download-notice");
+  #|  $("download-text").disabled = true;
   #|}
   #|
   #|$("scan").onclick = () => run("Scanning the authorized directory…", async () => {
@@ -160,12 +163,12 @@ let script : String =
   #|    if (!input.reportValidity()) throw new Error("Use positive whole numbers for scan limits.");
   #|    if (input.value !== "") options[input.name] = input.valueAsNumber;
   #|  }
+  #|  resetNotice();
   #|  const result = await post("scan", JSON.stringify({ options }));
   #|  if (!result.revision) throw new Error("The server did not send a scan revision. Reload the workbench and try again.");
   #|  report = result.data;
   #|  scanRevision = result.revision;
   #|  resetComparison();
-  #|  resetNotice();
   #|  download("download-report", "license-scan-report.json", result.raw);
   #|  const scope = report.options;
   #|  const excluded = scope.exclude.map((prefix) => JSON.stringify(prefix)).join(", ") || "none";
@@ -200,7 +203,8 @@ let script : String =
   #|    ["Added", data.added, (row) => row.path + " — " + evidenceLabel(row.finding)],
   #|    ["Removed", data.removed, (row) => row.path + " — " + evidenceLabel(row.finding)],
   #|    ["Changed", data.changed, (row) => row.path + " — " + row.previous.map(evidenceLabel).join("; ") + " → " + row.current.map(evidenceLabel).join("; ")],
-  #|    ["Unchanged", data.unchanged, (row) => row.path + " — " + evidenceLabel(row.current)],
+  #|    ["Unchanged evidence", data.unchanged, (row) => row.path + " — " + evidenceLabel(row.current)],
+  #|    ["Changed source files · check attribution", data.source_changes, (path) => path],
   #|    ["Not comparable", data.not_comparable, (row) => row.path + " — " + reasons([row.previous_reason, row.current_reason].filter(Boolean))],
   #|  ];
   #|  for (const [name, rows, describe] of groups) {
@@ -211,19 +215,33 @@ let script : String =
   #|  return "Comparison ready: " + label + ".";
   #|});
   #|
-  #|$("notice").onclick = () => run("Checking the notice sources…", async () => {
+  #|const generateNotice = (saveText) => run("Checking the notice sources…", async () => {
   #|  resetNotice();
   #|  const { data, raw } = await post("notice");
   #|  const result = $("notice-results");
-  #|  result.replaceChildren(node("p", data.entries.length + " candidates; " + data.review.length + " files to review."));
+  #|  const summary = data.status === "complete" ? "All candidates verified." : "Review required before publishing.";
+  #|  result.replaceChildren(node("strong", summary), node("p", "Candidates: " + data.entries.length + " · Files to review: " + data.review.length));
   #|  if (!data.enumeration_complete) result.append(node("p", "The scan did not enumerate the entire directory."));
   #|  if (data.diagnostics.length) result.append(node("p", reasons(data.diagnostics)));
+  #|  if (data.review.length) {
+  #|    const items = data.review.map(row => {
+  #|      const location = row.path + (row.check_line ? ":" + row.check_line : "");
+  #|      if (row.reasons.includes("unverified_complete_license_text")) return location + " — Check the attribution and license text in the original file.";
+  #|      if (row.reasons.some(reason => ["stale_evidence", "not_in_snapshot", "stale_or_incomplete_evidence"].includes(reason))) return location + " — The scan no longer matches. Scan the directory again.";
+  #|      return location + " — " + reasons(row.reasons);
+  #|    });
+  #|    result.append(items.length <= 5 ? list(items) : disclosure("Files to review", list(items)));
+  #|  }
   #|  for (const [index, entry] of data.entries.entries()) {
   #|    const sources = entry.sources.map((source) => source.path + " — " + evidenceLabel(source) + " (" + source.origin + ")");
   #|    result.append(disclosure("Candidate " + (index + 1) + " — " + entry.sources[0].expression, node("pre", entry.text), list(sources)));
   #|  }
-  #|  if (data.review.length) result.append(disclosure("Files to review (" + data.review.length + ")",
-  #|    list(data.review.map((row) => row.path + " — " + reasons(row.reasons)))));
   #|  download("download-notice", "license-notice-candidates.json", raw);
-  #|  return "Notice candidates ready for review.";
+  #|  if (data.status === "complete") {
+  #|    $("download-text").disabled = false;
+  #|    if (saveText) save("NOTICE.txt", data.entries.map(entry => entry.text).join("\n\n") + "\n", "text/plain;charset=utf-8");
+  #|  }
+  #|  return summary;
   #|});
+  #|$("notice").onclick = () => generateNotice(false);
+  #|$("download-text").onclick = () => generateNotice(true);
