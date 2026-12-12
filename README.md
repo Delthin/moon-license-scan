@@ -1,6 +1,6 @@
 # Moon License Scan
 
-[English](https://github.com/Delthin/moon-license-scan/blob/main/README.en.md)
+[English](README.en.md)
 
 Moon License Scan 用于在发布前复查源码和随包分发的第三方文件。它逐文件找出 SPDX 声明与许可证正文，给出可回查的原文行号，再比较新旧版本，生成带来源的版权与许可声明候选。工具基于 MoonBit `native` 构建，扫描在本机离线完成，无需安装 Python、Node.js 或 ScanCode。可通过 CLI、MoonBit SDK、MCP（Model Context Protocol）或本地 Web 工作台使用。
 
@@ -14,7 +14,7 @@ Moon License Scan 用于在发布前复查源码和随包分发的第三方文�
 
 ## 安装与构建
 
-从 [GitHub Releases](https://github.com/Delthin/moon-license-scan/releases) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
+从 [CLI 1.1.0 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.0) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
 
 ```sh
 # macOS / Linux
@@ -26,7 +26,7 @@ Moon License Scan 用于在发布前复查源码和随包分发的第三方文�
 .\bin\moon-license-scan.exe --version
 ```
 
-下文的复核退出码和纯文本下载从 CLI `1.1.0` 开始提供。从源码构建需要 [MoonBit](https://www.moonbitlang.com/download/)（`moonc` 至少为 `1.0.0-rc1`）和平台 C 工具链。在仓库根目录运行：
+从源码构建需要 [MoonBit](https://www.moonbitlang.com/download/)（`moonc` 至少为 `1.0.0-rc1`）和平台 C 工具链。在仓库根目录运行：
 
 ```sh
 moon update
@@ -39,7 +39,7 @@ moon build --target native --release
 
 ## CLI 快速上手
 
-在源码或预编译包根目录运行以下命令；如果没有设置 `PATH`，请改用可执行文件的路径。新版示例新增了一个[未标注 SPDX 的第三方文件](examples/release-after/vendor/example.c)。
+在源码或解压后的产品目录下运行以下命令。如果没有设置 `PATH`，请改用可执行文件的路径。示例对比两个版本的发布目录，新版增加了一个[没有 SPDX 标记的第三方文件](examples/release-after/vendor/example.c)。请把报告保存在被扫描目录之外，重复运行时为报告选用新文件名。
 
 ```sh
 moon-license-scan scan examples/release-after
@@ -54,10 +54,10 @@ moon-license-scan notice examples/release-after after.json
 **退出码 `3` 表示需要人工复核。** 此时仍会写出 JSON，`status` 为 `needs_review`。先看 `review` 中的文件和原因，再看 `diagnostics`：
 
 - `not_in_snapshot` 或 `stale_evidence` 表示文件清单或内容有变化。请从最新发布目录重新生成扫描报告，把报告保存在扫描目录之外。
-- `unverified_complete_license_text` 表示无法将全部署名与同一段许可正文可靠对应。请从 `check_line` 指出的行开始核对完整源文件；该文件的局部声明不会混入 `entries`。
+- `unverified_complete_license_text` 表示无法将全部署名与同一段许可正文可靠对应。如果 `check_line` 有值，请从该行开始核对完整源文件；该文件的局部声明不会混入 `entries`。
 - 如果目录枚举被截断，请根据 `diagnostics` 调整限额后重扫。`enumeration_complete` 只说明目录遍历情况，发布流程应检查 `status`。
 
-SDK、MCP 和 Web 接口返回相同的复核状态。执行错误的退出码为 `1`，命令参数错误为 `2`。
+**在 CI 中请保留 `notice` 的退出码。** 如果要同时归档复核结果，可运行 `moon-license-scan notice examples/release-after after.json --output notice.json`。命令执行失败返回 `1`，参数错误返回 `2`。SDK、MCP 和 Web 客户端应读取返回对象的 `status`，只有 `complete` 才能继续导出。
 
 比较结果会列出新增的 BSD-3-Clause 证据（第 4–28 行）。将 `after.json` 中这条记录的 `id` 替换到下方的 `EVIDENCE_ID`，即可回读原文。
 
@@ -79,11 +79,12 @@ moon-license-scan preview examples/release-after after.json EVIDENCE_ID
 
 ## MoonBit SDK
 
-在项目的 `moon.mod` 中添加 [Mooncakes SDK 0.1.3](https://mooncakes.io/docs/Delthin/moon_license_scan@0.1.3) 依赖，在调用包的 `moon.pkg` 中导入扫描器，再在项目根目录运行 `moon update`。将 `path/to/release` 换成要扫描的目录。示例入口位于项目根目录时，用 `moon run --target native .` 运行；若入口位于 `src/`，把 `.` 换成 `src`。CLI 和 Mooncakes SDK 独立编号。要使用本仓库的最新复核规则，请在本地引用源码。
+[Mooncakes SDK 0.2.0](https://mooncakes.io/docs/Delthin/moon_license_scan@0.2.0) 与 CLI 1.1.0 使用相同的复核规则。在 MoonBit 应用根目录运行 `moon add`，然后在入口包中导入扫描器。
 
-```moonbit
-// moon.mod
-import { "Delthin/moon_license_scan@0.1.3" }
+将待检查的发布目录放在应用根目录并命名为 `release`，也可以把代码中的 `root` 改为实际路径。入口包在根目录时，运行 `moon run --target native .`；入口包在 `src/` 时，将 `.` 换成 `src`。
+
+```sh
+moon add Delthin/moon_license_scan@0.2.0
 ```
 
 ```moonbit
@@ -93,19 +94,30 @@ pkgtype(kind: "executable")
 ```
 
 ```moonbit
-fn main {
-  let report = @scan.Scanner::new().scan("path/to/release") catch {
-    err => abort("scan failed: \{err}")
-  }
+// main.mbt
+fn main raise {
+  let root = "release"
+  let scanner = @scan.Scanner::new()
+  let report = scanner.scan(root)
   for file in report.files {
     for hit in file.findings {
       println("\{file.path}:\{hit.start_line}-\{hit.end_line} \{hit.expression}")
     }
   }
+  let notice = scanner.notice(root, report)
+  guard notice is { "status": "complete", "entries": Array(entries), .. } else {
+    println(notice.stringify(indent=2))
+    fail("Review the release files before exporting a notice")
+  }
+  println("Verified notices: \{entries.length()}")
 }
 ```
 
-可以复用 `Scanner`，或用 `Session::open` 固定扫描目录、保留当前报告，完成预览、比较和声明导出后调用 `close`。完整接口见[公开 API](src/pkg.generated.mbti)。如需从本地源码包导入，请用 `moon package` 打包并解压 `Delthin-moon_license_scan-1.1.0.zip`，依赖版本改用 `1.1.0`，在调用项目和解压目录的共同父目录运行 `moon work init my-app moon-license-sdk`，将两个参数替换为实际目录名。
+用 [release-after](examples/release-after) 作为输入，示例会列出 MIT 和 BSD-3-Clause 证据，最后显示 `Verified notices: 2`。如果需要复核，程序会打印带文件路径和原因的报告，然后停止。
+
+需要多次预览和比较时，用 `Session::open` 固定目录并保留当前报告，用完调用 `close`。完整接口见[公开 API](src/pkg.generated.mbti)。
+
+如需离线引用本项目源码，请从 [GitHub 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.0) 下载 `Delthin-moon_license_scan-1.1.0.zip`，解压到应用旁的 `moon-license-sdk` 目录。把应用依赖改为 `Delthin/moon_license_scan@1.1.0`，在共同父目录运行 `moon work init my-app moon-license-sdk`，其中 `my-app` 是应用目录名。
 
 ## MCP 服务端
 

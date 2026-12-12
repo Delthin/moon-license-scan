@@ -223,6 +223,7 @@ async fn main {
   for
     path in [
       "LICENSE", "NOTICE", "MOONBIT-CORE-NOTICE", "SIMDUTF-LICENSE", "README.md",
+      "README.en.md",
     ] {
     copy(path, stage + "/" + path)
   }
