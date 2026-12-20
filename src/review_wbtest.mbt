@@ -403,10 +403,12 @@ async test "notice withholds uncertain attributions and preserves verified comme
   let grant = rule.source.pattern.trim_end().to_owned()
   let path = root + "/license.c"
   let original = "Copyright (c) 2026 Delta Team\n\n" + grant
+  assert_false(attribution_signal("&#1690; &#x00a9f;"))
   for
     extra in [
       "Copyright2023 Alice", "SPDX-SnippetCopyrightText: 2024 Bob", "版权所有 2020 丁",
-      "&copy; 2022 Delta", "( C ) 2026 Other",
+      "&copy; 2022 Delta", "( C ) 2026 Other", "&#x00A9; 2024 Alice", "&#000169; 2025 Bob",
+      "&#X00a9 2026 Carol",
     ] {
     let text = original + "\n// " + extra
     @test_fs.write_binary(path, @utf8.encode(text[:]))

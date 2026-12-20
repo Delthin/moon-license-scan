@@ -81,6 +81,24 @@ fn holder_style(line : StringView) -> String? {
 }
 
 ///|
+// HTML numeric references allow leading zeroes and a missing semicolon.
+// Check the whole digit run so e.g. &#1690; does not look like ©.
+fn encoded_copyright(lower : StringView) -> Bool {
+  for ref in lower.split("&#").drop(1) {
+    if ref.strip_prefix("x") is Some(hex) {
+      if hex.trim_start(chars="0").strip_prefix("a9") is Some(rest) &&
+        !(rest is ['0'..<='9' | 'a'..<='f', ..]) {
+        return true
+      }
+    } else if ref.trim_start(chars="0").strip_prefix("169") is Some(rest) &&
+      !(rest is ['0'..<='9', ..]) {
+      return true
+    }
+  }
+  false
+}
+
+///|
 fn attribution_signal(line : StringView) -> Bool {
   let text = line.to_lower()
   if text.contains("copyright") ||
@@ -90,8 +108,7 @@ fn attribution_signal(line : StringView) -> Bool {
     text.contains("著作权") ||
     text.contains("著作權") ||
     text.contains("&copy;") ||
-    text.contains("&#169;") ||
-    text.contains("&#xa9;") ||
+    (text.contains("&#") && encoded_copyright(text)) ||
     text.contains("℗") ||
     text.contains("(c)") {
     return true

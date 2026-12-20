@@ -40,13 +40,20 @@ fn words(text : String) -> Array[Word] {
 }
 
 ///|
-fn each_line(text : String, visit : (Int32, StringView) -> Unit) -> Unit {
+fn each_line(
+  text : String,
+  visit : (Int32, StringView) -> Unit,
+  through~ : Int32 = 0,
+) -> Unit {
   let mut start = 0
   let mut line = 1
   for i in 0..<text.length() {
     let code = text[i]
     if code == 13 || (code == 10 && (i == 0 || text[i - 1] != 13)) {
       visit(line, text[start:i])
+      if line == through {
+        return
+      }
       line += 1
       start = if code == 13 && i + 1 < text.length() && text[i + 1] == 10 {
         i + 2
@@ -65,18 +72,22 @@ fn excerpt(text : String, start : Int32, end : Int32) -> String? {
   let result = StringBuilder()
   let mut seen = 0
   let mut size = 0
-  each_line(text, (line, segment) => {
-    if line >= start && line <= end && size <= 32768 {
-      size += segment.length() + 1
-      if size <= 32768 {
-        if seen > 0 {
-          result.write_char('\n')
+  each_line(
+    text,
+    (line, segment) => {
+      if line >= start && line <= end && size <= 32768 {
+        size += segment.length() + 1
+        if size <= 32768 {
+          if seen > 0 {
+            result.write_char('\n')
+          }
+          result.write_stringview(segment)
+          seen += 1
         }
-        result.write_stringview(segment)
-        seen += 1
       }
-    }
-  })
+    },
+    through=end,
+  )
   if seen == end - start + 1 && seen > 0 {
     Some(result.to_string())
   } else {
