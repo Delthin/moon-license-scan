@@ -14,7 +14,7 @@ Moon License Scan 用于在发布前复查源码和随包分发的第三方文�
 
 ## 安装与构建
 
-从 [CLI 1.1.0 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.0) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
+从 [CLI 1.1.1 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.1) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
 
 ```sh
 # macOS / Linux
@@ -38,6 +38,8 @@ moon build --target native --release
 可执行文件位于 `_build/native/release/build/cmd/moon-license-scan/moon-license-scan.exe`。
 
 ## CLI 快速上手
+
+从 CLI 1.1.1、SDK 0.2.1 起，扫描器也会读取 `///`、`//!`、`/** … */` 和 `/*! … */` 文档注释中的 SPDX 声明。导出候选时会保留原始署名和注释符。升级后请用相同设置重扫新旧两个目录，报告另存为新文件；直接比较不同规则版本的快照会返回 `rules_mismatch`。
 
 在源码或解压后的产品目录下运行以下命令。如果没有设置 `PATH`，请改用可执行文件的路径。示例对比两个版本的发布目录，新版增加了一个[没有 SPDX 标记的第三方文件](examples/release-after/vendor/example.c)。请把报告保存在被扫描目录之外，重复运行时为报告选用新文件名。
 
@@ -79,12 +81,12 @@ moon-license-scan preview examples/release-after after.json EVIDENCE_ID
 
 ## MoonBit SDK
 
-[Mooncakes SDK 0.2.0](https://mooncakes.io/docs/Delthin/moon_license_scan@0.2.0) 与 CLI 1.1.0 使用相同的复核规则。在 MoonBit 应用根目录运行 `moon add`，然后在入口包中导入扫描器。
+[Mooncakes SDK 0.2.1](https://mooncakes.io/docs/Delthin/moon_license_scan@0.2.1) 与 CLI 1.1.1 使用相同的复核规则。在 MoonBit 应用根目录运行 `moon add`，然后在入口包中导入扫描器。
 
 将待检查的发布目录放在应用根目录并命名为 `release`，也可以把代码中的 `root` 改为实际路径。入口包在根目录时，运行 `moon run --target native .`；入口包在 `src/` 时，将 `.` 换成 `src`。
 
 ```sh
-moon add Delthin/moon_license_scan@0.2.0
+moon add Delthin/moon_license_scan@0.2.1
 ```
 
 ```moonbit
@@ -117,7 +119,7 @@ fn main raise {
 
 需要多次预览和比较时，用 `Session::open` 固定目录并保留当前报告，用完调用 `close`。完整接口见[公开 API](src/pkg.generated.mbti)。
 
-如需离线引用本项目源码，请从 [GitHub 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.0) 下载 `Delthin-moon_license_scan-1.1.0.zip`，解压到应用旁的 `moon-license-sdk` 目录。把应用依赖改为 `Delthin/moon_license_scan@1.1.0`，在共同父目录运行 `moon work init my-app moon-license-sdk`，其中 `my-app` 是应用目录名。
+如需离线引用本项目源码，请从 [GitHub 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.1) 下载 `Delthin-moon_license_scan-1.1.1.zip`，解压到应用旁的 `moon-license-sdk` 目录。把应用依赖改为 `Delthin/moon_license_scan@1.1.1`，在共同父目录运行 `moon work init my-app moon-license-sdk`，其中 `my-app` 是应用目录名。
 
 ## MCP 服务端
 

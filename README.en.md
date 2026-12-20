@@ -14,7 +14,7 @@ Moon License Scan helps release teams review licenses in source trees and bundle
 
 ## Installation and build
 
-Download the macOS ARM64, Linux x64, or Windows x64 `.tar.gz` from the [CLI 1.1.0 release](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.0). Verify it against `SHA256SUMS` on the same page, extract it, then add `bin/` to `PATH` or invoke the executable directly.
+Download the macOS ARM64, Linux x64, or Windows x64 `.tar.gz` from the [CLI 1.1.1 release](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.1). Verify it against `SHA256SUMS` on the same page, extract it, then add `bin/` to `PATH` or invoke the executable directly.
 
 ```sh
 # macOS / Linux
@@ -38,6 +38,8 @@ moon build --target native --release
 The executable is written to `_build/native/release/build/cmd/moon-license-scan/moon-license-scan.exe`.
 
 ## CLI quick start
+
+CLI 1.1.1 and SDK 0.2.1 also read SPDX declarations in `///`, `//!`, `/** … */`, and `/*! … */` documentation comments. Notice candidates preserve the original attribution and comment markers. After upgrading, rescan both trees with the same settings and save new report files. Comparing snapshots from different rule versions returns `rules_mismatch`.
 
 Run these commands from the source or extracted release root. If the executable is not on `PATH`, use its path instead. The newer example adds a [third-party file without an SPDX tag](examples/release-after/vendor/example.c). Keep reports outside the scanned directory. Choose new filenames on subsequent runs.
 
@@ -79,12 +81,12 @@ moon-license-scan preview examples/release-after after.json EVIDENCE_ID
 
 ## MoonBit SDK
 
-The [Mooncakes SDK 0.2.0](https://mooncakes.io/docs/Delthin/moon_license_scan@0.2.0) applies the same review rules as CLI 1.1.0. Run `moon add` from your MoonBit application root and import the scanner in the entry package.
+The [Mooncakes SDK 0.2.1](https://mooncakes.io/docs/Delthin/moon_license_scan@0.2.1) applies the same review rules as CLI 1.1.1. Run `moon add` from your MoonBit application root and import the scanner in the entry package.
 
 Place the files to check in a `release` directory at the application root, or set `root` to the actual path. Run `moon run --target native .` for a root entry package. Replace `.` with `src` if the entry package is there.
 
 ```sh
-moon add Delthin/moon_license_scan@0.2.0
+moon add Delthin/moon_license_scan@0.2.1
 ```
 
 ```moonbit
@@ -117,7 +119,7 @@ With [release-after](examples/release-after) as input, the example lists MIT and
 
 Use `Session::open` to hold the selected directory and current report across previews and comparisons. Call `close` when done. See the [public API](src/pkg.generated.mbti).
 
-For a local source dependency, download `Delthin-moon_license_scan-1.1.0.zip` from the [GitHub release](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.0) and extract it next to your app as `moon-license-sdk`. Set the dependency to `Delthin/moon_license_scan@1.1.0`. Run `moon work init my-app moon-license-sdk` from the common parent, replacing `my-app` with the application directory name.
+For a local source dependency, download `Delthin-moon_license_scan-1.1.1.zip` from the [GitHub release](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.1) and extract it next to your app as `moon-license-sdk`. Set the dependency to `Delthin/moon_license_scan@1.1.1`. Run `moon work init my-app moon-license-sdk` from the common parent, replacing `my-app` with the application directory name.
 
 ## MCP server
 

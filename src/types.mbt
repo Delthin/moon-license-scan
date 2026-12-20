@@ -1,6 +1,6 @@
 ///|
 /// Installed version of the scanner and its entry points.
-pub const VERSION : String = "1.1.0"
+pub const VERSION : String = "1.1.1"
 
 ///|
 /// Bounds and explicit exclusion prefixes for a filesystem scan. Prefixes use
@@ -131,7 +131,7 @@ let schema_version : Int32 = 1
 
 ///|
 fn rules_version() -> String {
-  @rules.version() + "-spdx329-scan2"
+  @rules.version() + "-spdx329-scan3"
 }
 
 ///|

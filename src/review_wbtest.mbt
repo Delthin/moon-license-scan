@@ -392,6 +392,58 @@ async test "notice audits the entire current scope and preserves each source" {
 }
 
 ///|
+async test "documentation comments retain SPDX evidence and the original holder" {
+  let root = @test_fs.tmpdir(prefix="moon-doc-comment")
+  defer @test_fs.remove(root, recursive=true)
+  let path = root + "/source.rs"
+  let scanner = Scanner::new()
+  guard scanner.rules.iter().find_first(rule => rule.source.id == "mit-text")
+    is Some(rule) else {
+    fail("MIT grant missing")
+  }
+  for
+    (prefix, suffix) in [
+      ("///", ""),
+      ("//!", ""),
+      ("/**", " */"),
+      ("/*!", " */"),
+    ] {
+    let source = prefix +
+      " Copyright 2026 Alice" +
+      suffix +
+      "\n" +
+      prefix +
+      " SPDX-License-Identifier: MIT" +
+      suffix +
+      "\n\n" +
+      rule.source.pattern.trim_end().to_owned()
+    @test_fs.write_binary(path, @utf8.encode(source[:]))
+    let report = scanner.scan(path)
+    guard report.files
+      is [
+        {
+          findings: [
+            { kind: "spdx", start_line: 2, expression: "MIT", .. },
+            { kind: "text", .. },
+          ],
+          ..
+        },
+      ] else {
+      fail("lost label: " + prefix)
+    }
+    guard scanner.notice(path, report)
+      is {
+        "status": "complete",
+        "entries": [{ "text": String(candidate), .. }],
+        ..
+      } else {
+      fail("lost attribution: " + prefix)
+    }
+    assert_eq(candidate, source)
+  }
+}
+
+///|
 async test "notice withholds uncertain attributions and preserves verified comment headers" {
   let root = @test_fs.tmpdir(prefix="moon-notice-labels")
   defer @test_fs.remove(root, recursive=true)

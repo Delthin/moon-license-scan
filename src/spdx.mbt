@@ -171,7 +171,12 @@ fn comment_content(line : Int32, raw : StringView) -> StringView {
   } else {
     raw.trim()
   }
-  for prefix in ["//", "/*", "<!--", "(*", "--", "#", "*", ";", "%", "!"] {
+  // Match documentation comments before their shorter line and block prefixes.
+  for
+    prefix in [
+      "///", "//!", "/**", "/*!", "//", "/*", "<!--", "(*", "--", "#", "*", ";",
+      "%", "!",
+    ] {
     if value.has_prefix(prefix) {
       value = value[prefix.length():].trim()
       break

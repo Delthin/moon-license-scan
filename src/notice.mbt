@@ -84,13 +84,13 @@ fn holder_style(line : StringView) -> String? {
 // HTML numeric references allow leading zeroes and a missing semicolon.
 // Check the whole digit run so e.g. &#1690; does not look like ©.
 fn encoded_copyright(lower : StringView) -> Bool {
-  for ref in lower.split("&#").drop(1) {
-    if ref.strip_prefix("x") is Some(hex) {
+  for entity in lower.split("&#").drop(1) {
+    if entity.strip_prefix("x") is Some(hex) {
       if hex.trim_start(chars="0").strip_prefix("a9") is Some(rest) &&
         !(rest is ['0'..<='9' | 'a'..<='f', ..]) {
         return true
       }
-    } else if ref.trim_start(chars="0").strip_prefix("169") is Some(rest) &&
+    } else if entity.trim_start(chars="0").strip_prefix("169") is Some(rest) &&
       !(rest is ['0'..<='9', ..]) {
       return true
     }
