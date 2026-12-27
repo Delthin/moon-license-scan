@@ -14,7 +14,7 @@ Moon License Scan 用于在发布前复查源码和随包分发的第三方文�
 
 ## 安装与构建
 
-从 [CLI 1.1.1 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.1) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
+从 [CLI 1.1.2 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.2) 选择 macOS ARM64、Linux x64 或 Windows x64 的 `.tar.gz`，按同页的 `SHA256SUMS` 校验后解压。将解压后的 `bin/` 加入 `PATH`，或直接运行其中的可执行文件。
 
 ```sh
 # macOS / Linux
@@ -56,7 +56,7 @@ moon-license-scan notice examples/release-after after.json
 **退出码 `3` 表示需要人工复核。** 此时仍会写出 JSON，`status` 为 `needs_review`。先看 `review` 中的文件和原因，再看 `diagnostics`：
 
 - `not_in_snapshot` 或 `stale_evidence` 表示文件清单或内容有变化。请从最新发布目录重新生成扫描报告，把报告保存在扫描目录之外。
-- `unverified_complete_license_text` 表示无法将全部署名与同一段许可正文可靠对应。如果 `check_line` 有值，请从该行开始核对完整源文件；该文件的局部声明不会混入 `entries`。当前源码构建还会标出正文后的 `&copy 2025 Alice` 或 `（Ｃ）2025 著者` 这类署名；使用 CLI 1.1.1 或 SDK 0.2.1 时请手动核对这两种写法。
+- `unverified_complete_license_text` 表示无法将全部署名与同一段许可正文可靠对应。如果 `check_line` 有值，请从该行开始核对完整源文件；该文件的局部声明不会混入 `entries`。CLI 1.1.2 和 SDK 0.2.2 会标出正文后的 `&copy 2025 Alice` 或 `（Ｃ）2025 著者` 等署名。升级后请对发布目录重新运行 `notice`。
 - 如果目录枚举被截断，请根据 `diagnostics` 调整限额后重扫。`enumeration_complete` 只说明目录遍历情况，发布流程应检查 `status`。
 
 **在 CI 中请保留 `notice` 的退出码。** 如果要同时归档复核结果，可运行 `moon-license-scan notice examples/release-after after.json --output notice.json`。命令执行失败返回 `1`，参数错误返回 `2`。SDK、MCP 和 Web 客户端应读取返回对象的 `status`，只有 `complete` 才能继续导出。
@@ -81,12 +81,12 @@ moon-license-scan preview examples/release-after after.json EVIDENCE_ID
 
 ## MoonBit SDK
 
-[Mooncakes SDK 0.2.1](https://mooncakes.io/docs/Delthin/moon_license_scan@0.2.1) 与 CLI 1.1.1 使用相同的复核规则。在 MoonBit 应用根目录运行 `moon add`，然后在入口包中导入扫描器。
+[Mooncakes SDK 0.2.2](https://mooncakes.io/docs/Delthin/moon_license_scan@0.2.2) 与 CLI 1.1.2 使用相同的复核规则。在 MoonBit 应用根目录运行 `moon add`，然后在入口包中导入扫描器。
 
 将待检查的发布目录放在应用根目录并命名为 `release`，也可以把代码中的 `root` 改为实际路径。入口包在根目录时，运行 `moon run --target native .`；入口包在 `src/` 时，将 `.` 换成 `src`。
 
 ```sh
-moon add Delthin/moon_license_scan@0.2.1
+moon add Delthin/moon_license_scan@0.2.2
 ```
 
 ```moonbit
@@ -119,7 +119,7 @@ fn main raise {
 
 需要多次预览和比较时，用 `Session::open` 固定目录并保留当前报告，用完调用 `close`。完整接口见[公开 API](src/pkg.generated.mbti)。
 
-如需离线引用本项目源码，请从 [GitHub 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.1) 下载 `Delthin-moon_license_scan-1.1.1.zip`，解压到应用旁的 `moon-license-sdk` 目录。把应用依赖改为 `Delthin/moon_license_scan@1.1.1`，在共同父目录运行 `moon work init my-app moon-license-sdk`，其中 `my-app` 是应用目录名。
+如需离线引用本项目源码，请从 [GitHub 发行页](https://github.com/Delthin/moon-license-scan/releases/tag/v1.1.2) 下载 `Delthin-moon_license_scan-1.1.2.zip`，解压到应用旁的 `moon-license-sdk` 目录。把应用依赖改为 `Delthin/moon_license_scan@1.1.2`，在共同父目录运行 `moon work init my-app moon-license-sdk`，其中 `my-app` 是应用目录名。
 
 ## MCP 服务端
 
