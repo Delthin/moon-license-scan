@@ -1,6 +1,6 @@
 name = "Delthin/moon_license_scan"
 
-version = "1.1.2"
+version = "0.2.2"
 
 readme = "README.md"
 
