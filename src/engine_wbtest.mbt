@@ -25,7 +25,7 @@ test "SPDX maintainer declarations are normalized, not confused with prose" {
 ///|
 async test "UTF-8 BOM preserves first-line SPDX evidence across CRLF releases" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-bom")
-  defer @test_fs.rmdir(fixture, recursive=true)
+  defer @test_fs.remove(fixture, recursive=true)
   let path = fixture + "/file.c"
   let label = "// SPDX-License-Identifier: MIT"
   let text = label + "\r\nint x;\r\n"
@@ -59,7 +59,7 @@ async test "UTF-8 BOM preserves first-line SPDX evidence across CRLF releases" {
 ///|
 async test "UTF-16 scanning, saved report and verified preview agree" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-utf16")
-  defer @test_fs.rmdir(fixture, recursive=true)
+  defer @test_fs.remove(fixture, recursive=true)
   let path = fixture + "/unit.c"
   let label = "(* SPDX-License-Identifier: mit *)"
   let text = "中文\r\n" + label + "\r\n"
@@ -87,8 +87,12 @@ test "unknown SPDX names are excluded while references and deprecated IDs need r
     "# SPDX-License-Identifier: MIT-Typo\n# SPDX-License-Identifier: MIT WITH MIT\n# SPDX-License-Identifier: DocumentRef-vendor:LicenseRef-custom\n# SPDX-License-Identifier: GPL-2.0+\n",
   )
   assert_true(complete)
-  assert_eq(labels.map(hit => hit.expression), ["DocumentRef-vendor:LicenseRef-custom", "GPL-2.0+"])
-  assert_eq(flags, ["unknown_spdx_id", "unresolved_license_ref", "deprecated_spdx_id"])
+  assert_eq(labels.map(hit => hit.expression), [
+    "DocumentRef-vendor:LicenseRef-custom", "GPL-2.0+",
+  ])
+  assert_eq(flags, [
+    "unknown_spdx_id", "unresolved_license_ref", "deprecated_spdx_id",
+  ])
 }
 
 ///|
@@ -97,17 +101,21 @@ test "GNU appendix placeholders do not erase an independent actual grant" {
     "modify it under the terms of the GNU Lesser General Public\n" +
     "License as published by the Free Software Foundation; either\n" +
     "version 2.1 of the License, or (at your option) any later version.\n"
-  let source = "Copyright (C) 2007 F. Example\n\n" + grant +
-    "\n<one line to give the library's name>\nCopyright (C) <year>  <name of author>\n\n" + grant
+  let source = "Copyright (C) 2007 F. Example\n\n" +
+    grant +
+    "\n<one line to give the library's name>\nCopyright (C) <year>  <name of author>\n\n" +
+    grant
   let (findings, _, complete) = Scanner::new().find("legal.txt", source, 256)
   assert_true(complete)
-  assert_eq(findings.map(hit => (hit.expression, hit.start_line)), [("LGPL-2.1-or-later", 4)])
+  assert_eq(findings.map(hit => (hit.expression, hit.start_line)), [
+    ("LGPL-2.1-or-later", 4),
+  ])
 }
 
 ///|
 async test "an exact total byte budget retains complete license evidence" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-budget")
-  defer @test_fs.rmdir(fixture, recursive=true)
+  defer @test_fs.remove(fixture, recursive=true)
   let path = fixture + "/unit.c"
   let bytes = b"// SPDX-License-Identifier: MIT\n"
   @test_fs.write_binary(path, bytes)

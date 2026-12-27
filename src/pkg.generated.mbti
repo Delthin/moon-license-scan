@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Delthin/moon_license_scan"
 
 import {
@@ -23,8 +23,6 @@ pub suberror ScanError {
 }
 
 // Types and methods
-type CompiledRule
-
 #derive(Eq, @json.FromJson, @json.ToJson)
 pub(all) struct FileResult {
   path : String
@@ -80,17 +78,13 @@ pub(all) struct ScanOptions {
 pub fn ScanOptions::default() -> Self
 pub fn ScanOptions::parse_options(@json.Json) -> Self raise ScanError
 
-pub struct Scanner {
-  // private fields
-}
+type Scanner
 pub fn Scanner::new() -> Self
 pub fn Scanner::notice(Self, String, Report) -> @json.Json raise
 pub fn Scanner::preview(Self, String, Report, String) -> Preview raise
 pub fn Scanner::scan(Self, String, options? : ScanOptions) -> Report raise
 
-pub struct Session {
-  // private fields
-}
+type Session
 pub fn Session::close(Self) -> Unit
 pub fn Session::compare(Self, Report) -> @json.Json raise
 pub fn Session::notice(Self) -> @json.Json raise

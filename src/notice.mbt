@@ -99,15 +99,35 @@ fn encoded_copyright(lower : StringView) -> Bool {
 }
 
 ///|
+// Fold full-width ASCII for detection only. The candidate always comes from
+// the original source lines, never from the folded representation.
 fn attribution_signal(line : StringView) -> Bool {
-  let text = line.to_lower()
+  let text = if line.iter().any(c => c >= '！' && c <= '～') {
+    let folded = StringBuilder()
+    for c in line {
+      if c >= '！' && c <= '～' {
+        folded.write_char((c.to_int() - 0xFEE0).to_char().unwrap())
+      } else {
+        folded.write_char(c)
+      }
+    }
+    folded.to_string()[:].to_lower()
+  } else {
+    line.to_lower()
+  }
   if text.contains("copyright") ||
     text.contains("©") ||
     text.contains("版权") ||
     text.contains("版權") ||
     text.contains("著作权") ||
     text.contains("著作權") ||
-    text.contains("&copy;") ||
+    text
+    .split("&copy")
+    .drop(1)
+    .any(
+      // A legacy HTML copyright entity may omit its semicolon.
+      rest => !(rest is ['a'..<='z' | '0'..<='9' | '=', ..]),
+    ) ||
     (text.contains("&#") && encoded_copyright(text)) ||
     text.contains("℗") ||
     text.contains("(c)") {

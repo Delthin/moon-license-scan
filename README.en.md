@@ -26,7 +26,7 @@ Download the macOS ARM64, Linux x64, or Windows x64 `.tar.gz` from the [CLI 1.1.
 .\bin\moon-license-scan.exe --version
 ```
 
-To build from source, install [MoonBit](https://www.moonbitlang.com/download/) (`moonc` at least `1.0.0-rc1`) and a platform C toolchain. From the repository root, run:
+To build from source, install [MoonBit](https://www.moonbitlang.com/download/) (`moonc` at least `1.0.0-rc3`) and a platform C toolchain. From the repository root, run:
 
 ```sh
 moon update
@@ -56,7 +56,7 @@ moon-license-scan notice examples/release-after after.json
 **Exit code `3` means manual review is required.** The command still writes JSON with `status: "needs_review"`. Check the paths and reasons in `review`, then check `diagnostics`:
 
 - `not_in_snapshot` or `stale_evidence`: the inventory or file content changed. Rescan the release tree, keeping the report outside it.
-- `unverified_complete_license_text`: the scanner could not associate all attribution with a single verified grant. Start at `check_line` when present and inspect the original file. No partial entry for that file appears in `entries`.
+- `unverified_complete_license_text`: the scanner could not associate all attribution with a single verified grant. Start at `check_line` when present and inspect the original file. No partial entry for that file appears in `entries`. Build from the current source to flag trailing attributions such as `&copy 2025 Alice` or `（Ｃ）2025 著者` at the original line. With CLI 1.1.1 or SDK 0.2.1, check these forms manually.
 - If enumeration was truncated, use `diagnostics` to adjust the limits and rescan. Gate releases on `status`; `enumeration_complete` describes directory traversal alone.
 
 **Preserve the exit code of `notice` in CI.** To save the result as well, run `moon-license-scan notice examples/release-after after.json --output notice.json`. Execution errors exit `1`; usage errors exit `2`. SDK, MCP, and Web clients should proceed with export only when `status` is `complete`.

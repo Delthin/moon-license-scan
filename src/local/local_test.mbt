@@ -10,7 +10,7 @@ fn assert_rejected(action : () -> Unit raise) -> Unit raise {
 ///|
 async test "bounded lists and anchored reads" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-scan")
-  defer @test_fs.rmdir(fixture, recursive=true)
+  defer @test_fs.remove(fixture, recursive=true)
   @test_fs.mkdir(fixture + "/scan/sub", recursive=true)
   @test_fs.write_binary(fixture + "/scan/sub/café.txt", b"0123456789")
   let scope = @local.Root::open(fixture + "/scan/.")
@@ -68,7 +68,7 @@ async test "bounded lists and anchored reads" {
 ///|
 async test "reject link and special-file roots and descendants" {
   let fixture = @test_fs.tmpdir(prefix="moon-license-scan")
-  defer @test_fs.rmdir(fixture, recursive=true)
+  defer @test_fs.remove(fixture, recursive=true)
   let scan = fixture + "/scan"
   let external = fixture + "/outside"
   let jump = scan + "/jump"
@@ -92,7 +92,7 @@ async test "reject link and special-file roots and descendants" {
     @test_fs.symlink(scan + "/file-link", target=external + "/secret")
     assert_eq(@test_process.run("mkfifo", [scan + "/pipe"]).exit_code, 0)
   }
-  defer (if windows { @test_fs.rmdir(jump) } else { @test_fs.remove(jump) })
+  defer @test_fs.remove(jump)
   let root = @local.Root::open(scan)
   defer root.close()
   let (entries, complete) = root.list("", 5)

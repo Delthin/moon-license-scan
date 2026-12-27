@@ -57,6 +57,7 @@ async fn verify_mcp(
   previous : Json,
   now : Json,
   id : String,
+  expected_notice : Json,
 ) -> Unit {
   let scoped = run(bin, ["scan", root, "--json", "--exclude", "vendor"])
   let tmp = @fs.tmpdir(prefix="moon-license-scan-mcp-")
@@ -138,7 +139,7 @@ async fn verify_mcp(
     } &&
     compare
     is { "added": [{ "path": "vendor/example.c", .. }], "removed": [], .. } &&
-    notice is { "status": "complete", "entries": [_, _], "review": [], .. } &&
+    notice == expected_notice &&
     rows[6] is { "error": { "code": Number(-32602.0, ..), .. }, .. } else {
     fail("MCP evidence, comparison, notice, or fixed-root checks did not match")
   }
@@ -164,6 +165,7 @@ async fn verify_web(
   previous : Json,
   now : Json,
   id : String,
+  expected_notice : Json,
 ) -> Unit {
   @async.with_timeout(15000, () => {
     @async.with_task_group(group => {
@@ -228,9 +230,8 @@ async fn verify_web(
         fail("Web comparison did not report the added vendor license")
       }
       let notice = post("/api/notice", {})
-      guard notice
-        is { "status": "complete", "entries": Array(entries), "review": [], .. } &&
-        entries.length() == 2 &&
+      guard notice == expected_notice &&
+        notice is { "entries": Array(entries), .. } &&
         entries.any(entry => {
           entry
           is {
@@ -255,27 +256,46 @@ async fn verify_web(
 }
 
 ///|
+async fn verify_transports(bin : String, root : String, previous : Json, incomplete : Bool) -> Unit {
+  let now = run(bin, ["scan", root, "--json"])
+  guard now is {"files": [_, {"path":"vendor/example.c", "findings":[{"id": String(id), "expression":"BSD-3-Clause", ..}], ..}], ..} else {
+    fail("CLI did not discover the untagged vendor notice")
+  }
+  let tmp = @fs.tmpdir(prefix="moon-license-compare-notices-")
+  defer @fs.rmdir(tmp, recursive=true)
+  let snapshot = tmp + "/report.json"
+  @fs.write_file(snapshot, now.stringify(), create_mode=CreateNew)
+  let (code, output, _) = @process.collect_output(bin, ["notice", root, snapshot])
+  let expected = @json.parse(output.text())
+  if incomplete {
+    guard code == 3 && expected is {
+      "status": "needs_review", "enumeration_complete": true,
+      "entries": [{"sources":[{"path":"vendor/example.c", ..}], ..}],
+      "review": [{"path":"LICENSE", "reasons":["unverified_complete_license_text"], "check_line":Number(_, ..), ..}], ..
+    } else { fail("The unresolved file must be withheld without removing the verified vendor notice") }
+  } else {
+    guard code == 0 && expected is {"status":"complete", "entries":[_,_],"review":[],..} else {
+      fail("Expected two complete notice entries")
+    }
+  }
+  verify_mcp(bin, root, previous, now, id, expected)
+  verify_web(bin, root, previous, now, id, expected)
+}
+
+///|
 async fn main {
   guard @env.args() is [_, bin, examples] else {
     fail("Pass a built native scanner executable and an examples directory")
   }
   let root = @fs.realpath(examples + "/release-after")
-  let now = run(bin, ["scan", root, "--json"])
   let previous = run(bin, ["scan", examples + "/release-before", "--json"])
-  guard now
-    is {
-      "files": [
-        _,
-        {
-          "path": "vendor/example.c",
-          "findings": [{ "id": String(id), "expression": "BSD-3-Clause", .. }],
-          ..
-        },
-      ],
-      ..
-    } else {
-    fail("CLI did not discover the untagged vendor notice")
-  }
-  verify_mcp(bin, root, previous, now, id)
-  verify_web(bin, root, previous, now, id)
+  verify_transports(bin, root, previous, false)
+  // Keep the installed sample intact while checking an ambiguous attribution.
+  let copy = @fs.tmpdir(prefix="moon-license-review-")
+  defer @fs.rmdir(copy, recursive=true)
+  @fs.mkdir(copy + "/vendor")
+  @fs.write_file(copy + "/vendor/example.c", @fs.read_file(root + "/vendor/example.c"), create_mode=CreateNew)
+  @fs.write_file(copy + "/LICENSE", @fs.read_file(root + "/LICENSE").text() + "\n&copy 2025 Other Authors\n", create_mode=CreateNew)
+  verify_transports(bin, copy, previous, true)
+  println("PASS: CLI, MCP and Web agree on withheld attribution, review line and remaining vendor notice")
 }

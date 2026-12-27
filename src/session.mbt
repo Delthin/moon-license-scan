@@ -1,11 +1,11 @@
 ///|
 /// A local scan session whose callers can only access the directory opened at
 /// startup. An earlier report can be compared but cannot grant file access.
-pub struct Session {
-  priv boundary : @local.Root
-  priv scanner : Scanner
-  priv mut current : Report?
-  priv mut closed : Bool
+struct Session {
+  boundary : @local.Root
+  scanner : Scanner
+  mut current : Report?
+  mut closed : Bool
 }
 
 ///|

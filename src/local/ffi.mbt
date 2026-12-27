@@ -1,5 +1,5 @@
 ///|
-type NativeFile
+priv type NativeFile
 
 ///|
 priv type NativeDirectory

@@ -146,10 +146,23 @@ async fn verify_examples(
       "Notice did not retain the vendor copyright and its source location at lines 2-28",
     )
   }
+  // Verify the extracted binary preserves the entire attribution block.
+  let license = @fs.read_file(sample + "/" + before + "/LICENSE").text().replace_all(old="\r\n", new="\n")
+  let owners = [for i in 1..=9 => "Copyright (c) 2026 Contributor \{i} Example"].join("\n")
+  let multi = "multi-owner.txt"
+  let source = owners + "\n" + license[license.find("Copyright").unwrap():].to_owned()
+  @fs.write_file(sample + "/" + multi, source, create_mode=CreateNew)
+  ignore(run(["scan", multi, "--json", "--output", "owners.json"]))
+  guard @json.parse(run(["notice", multi, "owners.json"])) is {
+    "status": "complete", "review": [],
+    "entries": [{"text": String(body), "sources": [{"start_line": 1, ..}], ..}], ..
+  } && body.trim_end() == source.trim_end() else {
+    fail("Extracted scanner truncated or changed a copyright holder")
+  }
   let path = "extra-attribution.txt"
   @fs.write_file(
     sample + "/" + path,
-    @fs.read_file(sample + "/" + before + "/LICENSE").text() +
+    license +
     "\nSPDX-SnippetCopyrightText: 2024 Other authors\n",
     create_mode=CreateNew,
   )

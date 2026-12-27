@@ -13,7 +13,7 @@ priv enum Frame {
 
 ///|
 async fn Wire::next(self : Wire) -> Frame {
-  let line = @buffer.Buffer(size_hint=256)
+  let line = @buffer.Buffer(capacity=256)
   let mut full = false
   for ;; {
     if self.offset == self.chunk.length() {

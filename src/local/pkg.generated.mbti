@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Delthin/moon_license_scan/local"
 
 // Values
@@ -11,11 +11,7 @@ pub(all) struct Entry {
   kind : String
 }
 
-type NativeFile
-
-pub struct Root {
-  // private fields
-}
+type Root
 pub fn Root::close(Self) -> Unit
 pub fn Root::file_name(Self) -> String
 pub fn Root::is_directory(Self) -> Bool

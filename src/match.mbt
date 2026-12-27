@@ -1,5 +1,5 @@
 ///|
-struct CompiledRule {
+priv struct CompiledRule {
   source : @rules.RuleSource
   words : Array[StringView]
   anchor : Int32
@@ -18,9 +18,9 @@ priv struct Match {
 
 ///|
 /// Reuse a scanner for repeated local scans without recompiling the corpus.
-pub struct Scanner {
-  priv rules : Array[CompiledRule]
-  priv index : Map[StringView, Map[StringView, Array[Int32]]]
+struct Scanner {
+  rules : Array[CompiledRule]
+  index : Map[StringView, Map[StringView, Array[Int32]]]
 }
 
 ///|
@@ -112,10 +112,15 @@ fn Scanner::body_matches(
 ///|
 // GNU license appendices show a grant with an unfilled copyright holder.
 // Ignore only the adjacent grant; a later real grant in the same file remains evidence.
-fn suppress_gnu_examples(text : String, candidates : Array[Match]) -> Array[Match] {
+fn suppress_gnu_examples(
+  text : String,
+  candidates : Array[Match],
+) -> Array[Match] {
   fn gnu_grant(hit : Match) -> Bool {
-    hit.kind == "fragment" && (
-      hit.expression.has_prefix("GPL-") || hit.expression.has_prefix("LGPL-") ||
+    hit.kind == "fragment" &&
+    (
+      hit.expression.has_prefix("GPL-") ||
+      hit.expression.has_prefix("LGPL-") ||
       hit.expression.has_prefix("AGPL-")
     )
   }
@@ -125,8 +130,11 @@ fn suppress_gnu_examples(text : String, candidates : Array[Match]) -> Array[Matc
   let template_lines : Set[Int32] = Set([])
   each_line(text, (line, raw) => {
     if raw.contains("<year>") &&
-      (raw.contains("<name of author>") || raw.contains("<name of copyright holder>")) {
-      template_lines.add(line)
+      (
+        raw.contains("<name of author>") ||
+        raw.contains("<name of copyright holder>")
+      ) {
+      template_lines.insert(line)
     }
   })
   candidates.filter(hit => {

@@ -62,9 +62,15 @@ async fn main {
     (
       #|fn main {
       $|  guard @scan.VERSION == "\{version}" else { abort("SDK version does not match the archive") }
-      #|  let report = @scan.Scanner::new().scan("example.c") catch { _ => abort("independent scan failed") }
+      #|  let scanner = @scan.Scanner::new()
+      #|  let report = scanner.scan("example.c") catch { _ => abort("independent scan failed") }
       #|  guard report.files is [{findings: [{expression: "MIT", start_line: 1, ..}], ..}] else {
       #|    abort("expected MIT evidence at line 1")
+      #|  }
+      #|  let snapshot = scanner.scan("LICENSE") catch { _ => abort("scan failed") }
+      #|  let notice = scanner.notice("LICENSE", snapshot) catch { _ => abort("notice failed") }
+      #|  guard notice is {"status":"needs_review", "entries":[], "review":[{"reasons":["unverified_complete_license_text"], "check_line":Number(_, ..), ..}], ..} else {
+      #|    abort("The SDK omitted a trailing attribution instead of requesting review")
       #|  }
       #|}
     ),
@@ -75,6 +81,7 @@ async fn main {
     "// SPDX-License-Identifier: MIT\n",
     create_mode=CreateNew,
   )
+  @fs.write_file(consumer + "/LICENSE", @fs.read_file("examples/release-before/LICENSE").text() + "\n&copy 2025 Additional Authors\n", create_mode=CreateNew)
   guard @process.run("moon", ["work", "init", "consumer", "source"], cwd=temp) ==
     0 else {
     fail("Could not select the extracted SDK as the local dependency")

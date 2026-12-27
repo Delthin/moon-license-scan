@@ -1,10 +1,10 @@
 ///|
 /// An open directory or regular file. Closing the root invalidates its reads.
-pub struct Root {
-  priv file : NativeFile
-  priv directory : Bool
-  priv name : String
-  priv mut closed : Bool
+struct Root {
+  file : NativeFile
+  directory : Bool
+  name : String
+  mut closed : Bool
 }
 
 ///|
@@ -297,7 +297,7 @@ fn read_prefix(file : NativeFile, limit : Int32) -> Bytes raise {
     if count == 0 {
       break
     }
-    bytes.write_bytes(Bytes::from_array(chunk[:count])[:])
+    bytes.write_bytesview(Bytes::from_array(chunk[:count])[:])
     continue offset + count
   }
   bytes.to_bytes()

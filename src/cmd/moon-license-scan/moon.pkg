@@ -3,7 +3,6 @@ import {
   "Delthin/moon_license_scan/local",
   "Delthin/moon_license_scan/mcp",
   "Delthin/moon_license_scan/web",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/async/stdio",
   "moonbitlang/core/env",

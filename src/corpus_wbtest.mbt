@@ -36,11 +36,14 @@ test "curated rule excerpts match without accepting their incomplete prefix" {
     } else {
       let (expression, flags) = spdx_parse(rule.expression[:], true)
       assert_eq(expression, Some(rule.expression))
-      assert_eq(flags, if rule.expression.has_prefix("LicenseRef-") {
-        ["unresolved_license_ref"]
-      } else {
-        []
-      })
+      assert_eq(
+        flags,
+        if rule.expression.has_prefix("LicenseRef-") {
+          ["unresolved_license_ref"]
+        } else {
+          []
+        },
+      )
       for id in rule.expression.split(" OR ") {
         expressions[id.to_owned()] = ()
       }
@@ -95,8 +98,12 @@ test "generic disclaimers do not match and contradictory SPDX stays separate" {
   assert_true(hits.is_empty())
   assert_true(review.is_empty())
 
-  guard @rules.corpus().iter().find_first(rule => rule.id == "bsd-3-pcre-cambridge")
-    is Some(pcre) else { fail("missing PCRE source header rule") }
+  guard @rules.corpus()
+    .iter()
+    .find_first(rule => rule.id == "bsd-3-pcre-cambridge")
+    is Some(pcre) else {
+    fail("missing PCRE source header rule")
+  }
   let text = "// SPDX-License-Identifier: MIT\n" + pcre.pattern
   let (hits, review, complete) = scanner.find("fixture.c", text, 256)
   assert_true(complete)
